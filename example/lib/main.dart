@@ -38,7 +38,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _urlController = TextEditingController(
-    text: 'https://cdn.zeelearn.com/pmcontent/Print/SeniorKG/SrKG_template_Cul1_v1.pdf' /* 'https://raw.githubusercontent.com/mozilla/pdf.js/master/test/pdfs/tracemonkey.pdf' */,
+    text: /* 'https://www.examplefile.com/file-download/330' */'https://cdn.zeelearn.com/pmcontent/Print/SeniorKG/SrKG_template_Cul1_v1.pdf' /* 'https://raw.githubusercontent.com/mozilla/pdf.js/master/test/pdfs/tracemonkey.pdf' */,
   );
 
   bool _isLoadingData = false;
@@ -61,7 +61,14 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _isLoadingData = true);
     try {
       final url = _urlController.text.trim();
-      final response = await http.get(Uri.parse(url));
+      final response = await http.get(
+        Uri.parse(url),
+        headers: {
+          'User-Agent':
+              'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'Accept': 'application/pdf,*/*',
+        },
+      ).timeout(const Duration(minutes: 5));
       if (response.statusCode == 200 && mounted) {
         final Uint8List bytes = response.bodyBytes;
         Navigator.of(context).push(
@@ -83,6 +90,7 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     }
   }
+
 
   void _showError(String message) {
     if (!mounted) return;
@@ -240,31 +248,96 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.title, style: const TextStyle(fontSize: 16)),
+        title: ListenableBuilder(
+          listenable: _controller,
+          builder: (context, _) {
+            final pageInfo = _controller.pageCount > 0
+                ? ' (${_controller.currentPage}/${_controller.pageCount})'
+                : '';
+            return Text(
+              '${widget.title}$pageInfo',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            );
+          },
+        ),
         actions: [
-          IconButton(
-            tooltip: 'First Page',
-            icon: const Icon(Icons.first_page),
-            onPressed: () => _controller.firstPage(),
+          // Text Selection Toggle Button
+          ListenableBuilder(
+            listenable: _controller,
+            builder: (context, _) {
+              final isEnabled = _controller.enableTextSelection;
+              return IconButton(
+                tooltip: isEnabled ? 'Disable Text Selection' : 'Enable Text Selection',
+                icon: Icon(
+                  Icons.text_format_rounded,
+                  color: isEnabled ? Colors.blueAccent : Colors.white54,
+                ),
+                onPressed: () {
+                  final newState = !isEnabled;
+                  _controller.setTextSelectionEnabled(newState);
+                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      duration: const Duration(seconds: 1),
+                      content: Text(
+                        newState
+                            ? 'Text selection enabled (click/long-press & drag text to select)'
+                            : 'Text selection disabled',
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
           ),
-          IconButton(
-            tooltip: 'Last Page',
-            icon: const Icon(Icons.last_page),
-            onPressed: () => _controller.lastPage(),
+
+          // Thumbnail Viewer Drawer / Picker Button
+          ListenableBuilder(
+            listenable: _controller,
+            builder: (context, _) {
+              return IconButton(
+                tooltip: 'Page Thumbnails',
+                icon: const Icon(Icons.grid_view_rounded, color: Colors.white),
+                onPressed: _controller.isReady
+                    ? () => _controller.showThumbnails(context)
+                    : null,
+              );
+            },
           ),
+
+          // Spread Mode Toggle (Single vs Dual Page)
+          // ListenableBuilder(
+          //   listenable: _controller,
+          //   builder: (context, _) {
+          //     final isDual = _controller.spreadMode == SpreadMode.dual;
+          //     return IconButton(
+          //       tooltip: isDual ? 'Switch to Single Page' : 'Switch to Dual Page Spread',
+          //       icon: Icon(
+          //         isDual ? Icons.menu_book_rounded : Icons.auto_stories_rounded,
+          //         color: Colors.white,
+          //       ),
+          //       onPressed: () {
+          //         _controller.setSpreadMode(
+          //           isDual ? SpreadMode.single : SpreadMode.dual,
+          //         );
+          //       },
+          //     );
+          //   },
+          // ),
+          const SizedBox(width: 8),
         ],
       ),
       body: FlipPdfViewer(
         source: widget.source,
         controller: _controller,
-        title: widget.title,
-        spreadMode: SpreadMode.auto,
+        showControls: true,
+        spreadMode: SpreadMode.single,
         animationDuration: const Duration(milliseconds: 450),
         animationCurve: Curves.easeInOutCubic,
         showSpineShadow: true,
         showPageShadow: true,
         enableZoom: true,
-        enableTextSelection: true,
+        enableTextSelection: false,
         backgroundColor: const Color(0xFF161616),
         pageBackgroundColor: Colors.white,
         enableTapToFlip: true,
@@ -282,3 +355,4 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     );
   }
 }
+

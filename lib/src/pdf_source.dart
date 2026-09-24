@@ -87,9 +87,16 @@ class _NetworkPdfSource extends PdfSource {
 
   @override
   Future<Uint8List> getBytes() async {
+    final reqHeaders = <String, String>{
+      'User-Agent':
+          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+      'Accept': 'application/pdf,*/*',
+      ...?headers,
+    };
+
     final response = await http
-        .get(Uri.parse(url), headers: headers)
-        .timeout(timeout ?? const Duration(seconds: 30));
+        .get(Uri.parse(url), headers: reqHeaders)
+        .timeout(timeout ?? const Duration(minutes: 5));
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return response.bodyBytes;
@@ -105,15 +112,35 @@ class _NetworkPdfSource extends PdfSource {
     PdfPasswordProvider? passwordProvider,
     bool firstAttemptByEmptyPassword = true,
   }) async {
-    final bytes = await getBytes();
     pdfrxFlutterInitialize();
-    return await PdfDocument.openData(
-      bytes,
-      sourceName: url,
-      passwordProvider: passwordProvider,
-      firstAttemptByEmptyPassword: firstAttemptByEmptyPassword,
-    );
+    final reqHeaders = <String, String>{
+      'User-Agent':
+          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+      'Accept': 'application/pdf,*/*',
+      ...?headers,
+    };
+
+    try {
+      return await PdfDocument.openUri(
+        Uri.parse(url),
+        headers: reqHeaders,
+        preferRangeAccess: true,
+        useProgressiveLoading: true,
+        passwordProvider: passwordProvider,
+        firstAttemptByEmptyPassword: firstAttemptByEmptyPassword,
+      );
+    } catch (e) {
+      // Fallback to downloading bytes directly if openUri is not supported on current platform/scheme
+      final bytes = await getBytes();
+      return await PdfDocument.openData(
+        bytes,
+        sourceName: url,
+        passwordProvider: passwordProvider,
+        firstAttemptByEmptyPassword: firstAttemptByEmptyPassword,
+      );
+    }
   }
+
 
   @override
   bool operator ==(Object other) =>

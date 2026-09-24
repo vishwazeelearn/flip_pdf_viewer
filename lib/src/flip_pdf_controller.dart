@@ -1,4 +1,7 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'pdf_page_cache.dart';
+import 'widgets/thumbnail_drawer.dart';
 
 /// Specifies how pages are presented in the flip viewer.
 enum SpreadMode {
@@ -30,13 +33,18 @@ class FlipPdfController extends ChangeNotifier {
   double _minZoom = 1.0;
   double _maxZoom = 4.0;
   bool _enableTextSelection = true;
+  PdfPageCache? _pageCache;
   void Function(double newZoom)? _zoomChangeHandler;
 
   // Attached page flip handler callback
   Future<void> Function(int targetPage, {bool animated})? _pageNavigationHandler;
 
+  /// Attached rasterized page cache (if document is loaded).
+  PdfPageCache? get pageCache => _pageCache;
+
   /// Current 1-based page number.
   int get currentPage => _currentPage;
+
 
   /// Total number of pages in the loaded document.
   int get pageCount => _pageCount;
@@ -158,10 +166,35 @@ class FlipPdfController extends ChangeNotifier {
     setZoomLevel(1.0);
   }
 
+  /// Opens the thumbnail grid picker modal sheet if document is loaded.
+  void showThumbnails(BuildContext context, {Color accentColor = Colors.blueAccent}) {
+    if (_pageCache != null) {
+      FlipPdfThumbnailPicker.show(
+        context,
+        controller: this,
+        pageCache: _pageCache!,
+        accentColor: accentColor,
+      );
+    }
+  }
+
+  @internal
+  void attachPageCache(PdfPageCache cache) {
+    _pageCache = cache;
+    notifyListeners();
+  }
+
+  @internal
+  void detachPageCache() {
+    _pageCache = null;
+    notifyListeners();
+  }
+
   @internal
   void attachZoomHandler(void Function(double newZoom) handler) {
     _zoomChangeHandler = handler;
   }
+
 
   @internal
   void detachZoomHandler() {

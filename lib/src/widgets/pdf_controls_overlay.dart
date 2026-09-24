@@ -123,6 +123,8 @@ class FlipPdfControlsOverlay extends StatelessWidget {
         bottom: 16,
       ),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           if (title != null)
             Expanded(
@@ -138,6 +140,7 @@ class FlipPdfControlsOverlay extends StatelessWidget {
             )
           else
             const Spacer(),
+        
 
           // Text selection toggle
           if (showTextSelectionToggle)
@@ -187,36 +190,36 @@ class FlipPdfControlsOverlay extends StatelessWidget {
           ],
 
           // Spread Mode Toggle
-          IconButton(
-            tooltip: 'Toggle Spread Mode',
-            icon: Icon(
-              controller.spreadMode == SpreadMode.dual
-                  ? Icons.menu_book
-                  : Icons.auto_stories,
-              color: Colors.white,
-            ),
-            onPressed: () {
-              if (controller.spreadMode == SpreadMode.dual) {
-                controller.setSpreadMode(SpreadMode.single);
-              } else {
-                controller.setSpreadMode(SpreadMode.dual);
-              }
-            },
-          ),
+          // IconButton(
+          //   tooltip: 'Toggle Spread Mode',
+          //   icon: Icon(
+          //     controller.spreadMode == SpreadMode.dual
+          //         ? Icons.menu_book
+          //         : Icons.auto_stories,
+          //     color: Colors.white,
+          //   ),
+          //   onPressed: () {
+          //     if (controller.spreadMode == SpreadMode.dual) {
+          //       controller.setSpreadMode(SpreadMode.single);
+          //     } else {
+          //       controller.setSpreadMode(SpreadMode.dual);
+          //     }
+          //   },
+          // ),
 
           // Thumbnails Button
-          IconButton(
-            tooltip: 'Thumbnails',
-            icon: const Icon(Icons.grid_view_rounded, color: Colors.white),
-            onPressed: () {
-              FlipPdfThumbnailPicker.show(
-                context,
-                controller: controller,
-                pageCache: pageCache,
-                accentColor: accentColor,
-              );
-            },
-          ),
+          // IconButton(
+          //   tooltip: 'Thumbnails',
+          //   icon: const Icon(Icons.grid_view_rounded, color: Colors.white),
+          //   onPressed: () {
+          //     FlipPdfThumbnailPicker.show(
+          //       context,
+          //       controller: controller,
+          //       pageCache: pageCache,
+          //       accentColor: accentColor,
+          //     );
+          //   },
+          // ),
         ],
       ),
     );
@@ -252,7 +255,8 @@ class FlipPdfControlsOverlay extends StatelessWidget {
                     ? () => controller.previousPage()
                     : null,
               ),
-              Expanded(
+              Spacer(),
+              /* Expanded(
                 child: SliderTheme(
                   data: SliderTheme.of(context).copyWith(
                     activeTrackColor: accentColor,
@@ -272,7 +276,7 @@ class FlipPdfControlsOverlay extends StatelessWidget {
                     },
                   ),
                 ),
-              ),
+              ), */
               IconButton(
                 icon: const Icon(Icons.chevron_right, color: Colors.white, size: 28),
                 onPressed: controller.canGoToNextPage
@@ -283,24 +287,24 @@ class FlipPdfControlsOverlay extends StatelessWidget {
           ),
 
           // Page counter and Jump button
-          GestureDetector(
-            onTap: () => _showJumpToPageDialog(context),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.white12,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Text(
-                'Page $currentPage of $pageCount',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-          ),
+          // GestureDetector(
+          //   onTap: () => _showJumpToPageDialog(context),
+          //   child: Container(
+          //     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          //     decoration: BoxDecoration(
+          //       color: Colors.white12,
+          //       borderRadius: BorderRadius.circular(16),
+          //     ),
+          //     child: Text(
+          //       'Page $currentPage of $pageCount',
+          //       style: const TextStyle(
+          //         color: Colors.white,
+          //         fontSize: 13,
+          //         fontWeight: FontWeight.w500,
+          //       ),
+          //     ),
+          //   ),
+          // ),
         ],
       ),
     );

@@ -503,6 +503,7 @@ class _FlipPdfViewerState extends State<FlipPdfViewer> {
   @override
   void dispose() {
     _controller.removeListener(_onControllerChanged);
+    _controller.detachPageCache();
     if (_ownsController) {
       _controller.dispose();
     }
@@ -510,6 +511,7 @@ class _FlipPdfViewerState extends State<FlipPdfViewer> {
     _document?.dispose();
     super.dispose();
   }
+
 
   void _onControllerChanged() {
     if (!mounted) return;
@@ -552,8 +554,10 @@ class _FlipPdfViewerState extends State<FlipPdfViewer> {
         devicePixelRatio: pixelRatio,
       );
 
+      _controller.attachPageCache(_pageCache!);
       _controller.updateDocumentReady(pageCount: doc.pages.length);
       widget.onDocumentLoaded?.call(doc.pages.length);
+
 
       setState(() {
         _isLoading = false;
