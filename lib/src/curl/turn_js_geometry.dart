@@ -9,6 +9,7 @@ class TurnJsGeometry {
     required this.pageSize,
     required this.progress, // 0.0 to 1.0
     required this.isForward,
+    this.isDual = false,
     this.touchYRatio = 0.85,
   }) {
     _compute();
@@ -17,6 +18,7 @@ class TurnJsGeometry {
   final Size pageSize;
   final double progress;
   final bool isForward;
+  final bool isDual;
   final double touchYRatio;
 
   late final Offset corner;
@@ -60,12 +62,17 @@ class TurnJsGeometry {
     final targetY = isBottom ? (h - liftFactor * maxLiftY) : (liftFactor * maxLiftY);
 
     double targetX;
+    final double sweepDist = isDual ? w : (2.0 * w);
     if (isForward) {
-      // Moves from w towards -w (or 0 for single page)
-      targetX = w - (2.0 * w) * t;
+      // Moves from w towards (w - sweepDist)
+      // For dual spread: moves from w to 0 (midpoint moves from w to w/2 = spine)
+      // For single page: moves from w to -w (midpoint moves from w to 0 = spine)
+      targetX = w - sweepDist * t;
     } else {
-      // Moves from 0 towards 2*w (or w for single page)
-      targetX = (2.0 * w) * t;
+      // Moves from 0 towards sweepDist
+      // For dual spread: moves from 0 to w (midpoint moves from 0 to w/2 = spine)
+      // For single page: moves from 0 to 2*w (midpoint moves from 0 to w = spine)
+      targetX = sweepDist * t;
     }
 
     dragTarget = Offset(targetX, targetY);

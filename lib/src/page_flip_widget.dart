@@ -349,6 +349,9 @@ class _PageFlipWidgetState extends State<PageFlipWidget>
           final double singlePageWidth = widget.isDualPage ? (bookWidth / 2) : bookWidth;
           final double singlePageHeight = bookHeight;
 
+          // Notify controller about active spread presentation for navigation stepping
+          widget.controller.setIsDualPageActive(widget.isDualPage);
+
           // Prefetch pages for butter-smooth animation
           widget.pageCache.prefetchAdjacentPages(
             widget.controller.currentPage,
@@ -502,6 +505,28 @@ class _PageFlipWidgetState extends State<PageFlipWidget>
 
     final isForward = _flipDirection == 1;
 
+    // Destination spread shown when turn completes
+    final Widget destinationSpread = Row(
+      children: [
+        SizedBox(
+          width: halfWidth,
+          height: height,
+          child: _buildPageItem(
+            isForward ? rightPageNum + 1 : leftPageNum - 2,
+            pageSize,
+          ),
+        ),
+        SizedBox(
+          width: halfWidth,
+          height: height,
+          child: _buildPageItem(
+            isForward ? rightPageNum + 2 : leftPageNum - 1,
+            pageSize,
+          ),
+        ),
+      ],
+    );
+
     // Build the 3 dual-spread layers:
     // 1. Underneath base spread revealed as the page turns
     final Widget underneathSpread = Row(
@@ -578,10 +603,12 @@ class _PageFlipWidgetState extends State<PageFlipWidget>
           pageSize: totalSize,
           progress: progress,
           isForward: isForward,
+          isDual: true,
           touchYRatio: _dragTouchYRatio,
           frontPage: frontSpread,
           backPage: backSpread,
           underneathPage: underneathSpread,
+          destinationPage: destinationSpread,
           showShadow: widget.showPageShadow,
         ),
         if (widget.showSpineShadow)

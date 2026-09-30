@@ -26,7 +26,8 @@
             "name": "example",
             "cwd": "example",
             "request": "launch",
-            "type": "dart"
+            "type": "dart",
+            "args": ["-d","web-server"]
         },
         {
             "name": "example (profile mode)",

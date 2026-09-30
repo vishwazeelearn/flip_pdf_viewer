@@ -149,7 +149,7 @@ void main() {
   });
 
   group('TurnJsGeometry tests', () {
-    test('TurnJsGeometry forward flip calculation', () {
+    test('TurnJsGeometry forward flip calculation (single page)', () {
       final geom = TurnJsGeometry(
         pageSize: const Size(400, 600),
         progress: 0.35,
@@ -163,7 +163,7 @@ void main() {
       expect(geom.backClipPath, isNotNull);
     });
 
-    test('TurnJsGeometry backward flip calculation', () {
+    test('TurnJsGeometry backward flip calculation (single page)', () {
       final geom = TurnJsGeometry(
         pageSize: const Size(400, 600),
         progress: 0.5,
@@ -173,6 +173,55 @@ void main() {
       expect(geom.isValid, true);
       expect(geom.frontPolygon.length, greaterThanOrEqualTo(3));
       expect(geom.peeledPolygon.length, greaterThanOrEqualTo(3));
+    });
+
+    test('TurnJsGeometry dual-page spread sweep distance and fold spine bounds', () {
+      const pageSize = Size(800, 600); // 2 pages of 400x600, spine at x = 400
+
+      for (final p in [0.1, 0.25, 0.5, 0.75, 0.9]) {
+        final geomForward = TurnJsGeometry(
+          pageSize: pageSize,
+          progress: p,
+          isForward: true,
+          isDual: true,
+        );
+
+        expect(geomForward.isValid, true);
+        // Forward turn: dragTarget moves from 800 down towards 0
+        expect(geomForward.dragTarget.dx, closeTo(800 - 800 * p, 0.1));
+        // Midpoint (fold center) is strictly on the turning right leaf side: >= 400 (spine)
+        expect(geomForward.midpoint.dx, greaterThanOrEqualTo(399.0));
+
+        final geomBackward = TurnJsGeometry(
+          pageSize: pageSize,
+          progress: p,
+          isForward: false,
+          isDual: true,
+        );
+
+        expect(geomBackward.isValid, true);
+        // Backward turn: dragTarget moves from 0 up towards 800
+        expect(geomBackward.dragTarget.dx, closeTo(800 * p, 0.1));
+        // Midpoint (fold center) is strictly on the turning left leaf side: <= 400 (spine)
+        expect(geomBackward.midpoint.dx, lessThanOrEqualTo(401.0));
+      }
+    });
+
+    test('FlipPdfController dual spread navigation step', () async {
+      final controller = FlipPdfController();
+      controller.updateDocumentReady(pageCount: 10);
+      controller.setIsDualPageActive(true);
+
+      expect(controller.isDualPageSpread, true);
+
+      await controller.nextPage(animated: false);
+      expect(controller.currentPage, 3); // Stepped by 2 in dual mode
+
+      await controller.nextPage(animated: false);
+      expect(controller.currentPage, 5);
+
+      await controller.previousPage(animated: false);
+      expect(controller.currentPage, 3);
     });
   });
 }

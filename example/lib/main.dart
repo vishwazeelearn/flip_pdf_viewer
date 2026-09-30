@@ -306,24 +306,24 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
           ),
 
           // Spread Mode Toggle (Single vs Dual Page)
-          // ListenableBuilder(
-          //   listenable: _controller,
-          //   builder: (context, _) {
-          //     final isDual = _controller.spreadMode == SpreadMode.dual;
-          //     return IconButton(
-          //       tooltip: isDual ? 'Switch to Single Page' : 'Switch to Dual Page Spread',
-          //       icon: Icon(
-          //         isDual ? Icons.menu_book_rounded : Icons.auto_stories_rounded,
-          //         color: Colors.white,
-          //       ),
-          //       onPressed: () {
-          //         _controller.setSpreadMode(
-          //           isDual ? SpreadMode.single : SpreadMode.dual,
-          //         );
-          //       },
-          //     );
-          //   },
-          // ),
+          ListenableBuilder(
+            listenable: _controller,
+            builder: (context, _) {
+              final isDual = _controller.spreadMode == SpreadMode.dual;
+              return IconButton(
+                tooltip: isDual ? 'Switch to Single Page' : 'Switch to Dual Page Spread',
+                icon: Icon(
+                  isDual ? Icons.menu_book_rounded : Icons.auto_stories_rounded,
+                  color: Colors.white,
+                ),
+                onPressed: () {
+                  _controller.setSpreadMode(
+                    isDual ? SpreadMode.single : SpreadMode.dual,
+                  );
+                },
+              );
+            },
+          ),
           const SizedBox(width: 8),
         ],
       ),
@@ -331,7 +331,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
         source: widget.source,
         controller: _controller,
         showControls: true,
-        spreadMode: SpreadMode.single,
+        spreadMode: SpreadMode.auto,
         animationDuration: const Duration(milliseconds: 450),
         animationCurve: Curves.easeInOutCubic,
         showSpineShadow: true,

@@ -82,6 +82,13 @@ class FlipPdfController extends ChangeNotifier {
   /// Whether there is a next page to flip forward to.
   bool get canGoToNextPage => _currentPage < _pageCount;
 
+  bool _isDualPageActive = false;
+
+  /// Whether dual page presentation is currently active (either forced dual or auto on landscape/wide screen).
+  bool get isDualPageSpread =>
+      _spreadMode == SpreadMode.dual ||
+      (_spreadMode == SpreadMode.auto && _isDualPageActive);
+
   /// Navigates to a specific [pageNumber] (1-based index).
   ///
   /// If [animated] is true, smoothly animates the 3D page flip.
@@ -100,7 +107,7 @@ class FlipPdfController extends ChangeNotifier {
   /// Flips to the next page.
   Future<void> nextPage({bool animated = true}) async {
     if (canGoToNextPage) {
-      final step = (_spreadMode == SpreadMode.dual) ? 2 : 1;
+      final step = isDualPageSpread ? 2 : 1;
       await goToPage(_currentPage + step, animated: animated);
     }
   }
@@ -108,7 +115,7 @@ class FlipPdfController extends ChangeNotifier {
   /// Flips to the previous page.
   Future<void> previousPage({bool animated = true}) async {
     if (canGoToPreviousPage) {
-      final step = (_spreadMode == SpreadMode.dual) ? 2 : 1;
+      final step = isDualPageSpread ? 2 : 1;
       await goToPage(_currentPage - step, animated: animated);
     }
   }
@@ -213,6 +220,13 @@ class FlipPdfController extends ChangeNotifier {
   @internal
   void detachNavigationHandler() {
     _pageNavigationHandler = null;
+  }
+
+  @internal
+  void setIsDualPageActive(bool isDual) {
+    if (_isDualPageActive != isDual) {
+      _isDualPageActive = isDual;
+    }
   }
 
   @internal

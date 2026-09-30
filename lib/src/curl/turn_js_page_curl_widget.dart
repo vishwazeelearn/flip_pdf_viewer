@@ -24,20 +24,24 @@ class TurnJsPageCurlWidget extends StatelessWidget {
     required this.pageSize,
     required this.progress,
     required this.isForward,
+    this.isDual = false,
     required this.touchYRatio,
     required this.frontPage,
     required this.backPage,
     required this.underneathPage,
+    this.destinationPage,
     this.showShadow = true,
   });
 
   final Size pageSize;
   final double progress;
   final bool isForward;
+  final bool isDual;
   final double touchYRatio;
   final Widget frontPage;
   final Widget backPage;
   final Widget underneathPage;
+  final Widget? destinationPage;
   final bool showShadow;
 
   @override
@@ -54,7 +58,7 @@ class TurnJsPageCurlWidget extends StatelessWidget {
       return SizedBox(
         width: pageSize.width,
         height: pageSize.height,
-        child: underneathPage,
+        child: destinationPage ?? underneathPage,
       );
     }
 
@@ -62,6 +66,7 @@ class TurnJsPageCurlWidget extends StatelessWidget {
       pageSize: pageSize,
       progress: progress,
       isForward: isForward,
+      isDual: isDual,
       touchYRatio: touchYRatio,
     );
 
@@ -73,12 +78,13 @@ class TurnJsPageCurlWidget extends StatelessWidget {
       );
     }
 
-    return SizedBox(
-      width: pageSize.width,
-      height: pageSize.height,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
+    return ClipRect(
+      child: SizedBox(
+        width: pageSize.width,
+        height: pageSize.height,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
           // 1. Underneath destination page revealed by the peel
           underneathPage,
 
@@ -128,6 +134,7 @@ class TurnJsPageCurlWidget extends StatelessWidget {
             ),
         ],
       ),
+    ),
     );
   }
 }
