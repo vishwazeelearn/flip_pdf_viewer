@@ -61,6 +61,7 @@ class FlipPdfViewer extends StatefulWidget {
     this.onError,
     this.loadingBuilder,
     this.errorBuilder,
+    this.contentPadding,
     this.pageOverlayBuilder,
     this.passwordProvider,
   });
@@ -442,6 +443,9 @@ class FlipPdfViewer extends StatefulWidget {
   /// Custom builder for error screen.
   final FlipPdfErrorBuilder? errorBuilder;
 
+  /// Custom padding around the PDF book. Defaults to comfortable margins.
+  final EdgeInsets? contentPadding;
+
   /// Custom builder to render overlays (widgets) on top of each page.
   final FlipPdfPageOverlayBuilder? pageOverlayBuilder;
 
@@ -498,6 +502,10 @@ class _FlipPdfViewerState extends State<FlipPdfViewer> {
     if (oldWidget.source != widget.source) {
       _loadDocument();
     }
+
+    if (oldWidget.spreadMode != widget.spreadMode) {
+      _controller.setSpreadMode(widget.spreadMode);
+    }
   }
 
   @override
@@ -519,7 +527,11 @@ class _FlipPdfViewerState extends State<FlipPdfViewer> {
       _lastReportedPage = _controller.currentPage;
       widget.onPageChanged?.call(_lastReportedPage);
     }
-    setState(() {});
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        setState(() {});
+      }
+    });
   }
 
   Future<void> _loadDocument() async {
@@ -582,11 +594,14 @@ class _FlipPdfViewerState extends State<FlipPdfViewer> {
   }
 
   bool _determineIsDualPage(BoxConstraints constraints) {
+    if (constraints.maxWidth < 600 || widget.spreadMode == SpreadMode.single) {
+      return false;
+    }
     switch (_controller.spreadMode) {
       case SpreadMode.single:
         return false;
       case SpreadMode.dual:
-        return true;
+        return constraints.maxWidth >= 600;
       case SpreadMode.auto:
         final firstPage = _document?.pages.isNotEmpty == true ? _document!.pages.first : null;
         final isPdfLandscape = firstPage != null && (firstPage.width > firstPage.height);
@@ -674,6 +689,7 @@ class _FlipPdfViewerState extends State<FlipPdfViewer> {
                 showPageShadow: widget.showPageShadow,
                 backgroundColor: widget.backgroundColor,
                 pageBackgroundColor: widget.pageBackgroundColor,
+                contentPadding: widget.contentPadding,
                 enableTapToFlip: widget.enableTapToFlip,
                 enableSwipeToFlip: widget.enableSwipeToFlip,
                 enableKeyboardNavigation: widget.enableKeyboardNavigation,

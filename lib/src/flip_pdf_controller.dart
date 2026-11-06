@@ -149,11 +149,22 @@ class FlipPdfController extends ChangeNotifier {
   }
 
   /// Updates the zoom level.
-  void setZoomLevel(double zoom) {
+  void setZoomLevel(double zoom, {bool notifyHandler = true}) {
     final clamped = zoom.clamp(_minZoom, _maxZoom);
     if ((_zoomLevel - clamped).abs() > 0.001) {
       _zoomLevel = clamped;
-      _zoomChangeHandler?.call(clamped);
+      if (notifyHandler) {
+        _zoomChangeHandler?.call(clamped);
+      }
+      notifyListeners();
+    }
+  }
+
+  /// Updates zoom level from user gestures (e.g. pinch-to-zoom) without triggering the programmatic zoom handler.
+  void updateZoomFromGesture(double zoom) {
+    final clamped = zoom.clamp(_minZoom, _maxZoom);
+    if ((_zoomLevel - clamped).abs() > 0.001) {
+      _zoomLevel = clamped;
       notifyListeners();
     }
   }
@@ -194,7 +205,6 @@ class FlipPdfController extends ChangeNotifier {
   @internal
   void detachPageCache() {
     _pageCache = null;
-    notifyListeners();
   }
 
   @internal
