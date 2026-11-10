@@ -279,6 +279,110 @@ class _PageFlipWidgetState extends State<PageFlipWidget>
     });
   }
 
+  void _handleInteractionStart(ScaleStartDetails details, double totalHeight) {
+    if (_activePointerCount > 1 ||
+        details.pointerCount > 1 ||
+        !widget.enableSwipeToFlip ||
+        _animationController.isAnimating ||
+        widget.controller.isZoomed) {
+      return;
+    }
+    _isDragging = true;
+    _dragProgress = 0.0;
+    _dragTouchYRatio = (details.localFocalPoint.dy / (totalHeight > 0 ? totalHeight : 1.0)).clamp(0.1, 0.9);
+    _animatingStartPage = widget.controller.currentPage;
+  }
+
+  void _handleInteractionUpdate(ScaleUpdateDetails details, double totalWidth, double totalHeight) {
+    // If multi-touch or zoom gesture is detected, cancel any active flip drag immediately
+    if (widget.controller.isZoomed ||
+        _activePointerCount > 1 ||
+        details.pointerCount > 1 ||
+        (details.scale - 1.0).abs() > 0.02) {
+      if (_isDragging) {
+        _isDragging = false;
+        _dragProgress = 0.0;
+        _flipDirection = 0;
+        _animationController.value = 0.0;
+        setState(() {});
+      }
+      return;
+    }
+
+    if (totalWidth <= 0 || !widget.enableSwipeToFlip || _animationController.isAnimating) return;
+
+    if (!_isDragging) {
+      // Only initiate flip if horizontal movement dominates vertical movement
+      if (details.focalPointDelta.dx.abs() < details.focalPointDelta.dy.abs() * 0.8) {
+        return;
+      }
+      _isDragging = true;
+      _dragProgress = 0.0;
+      _dragTouchYRatio = (details.localFocalPoint.dy / (totalHeight > 0 ? totalHeight : 1.0)).clamp(0.1, 0.9);
+      _animatingStartPage = widget.controller.currentPage;
+    }
+
+    final pageWidth = widget.isDualPage ? (totalWidth / 2) : totalWidth;
+    final delta = -details.focalPointDelta.dx / pageWidth;
+    _dragTouchYRatio = (details.localFocalPoint.dy / (totalHeight > 0 ? totalHeight : 1.0)).clamp(0.1, 0.9);
+
+    if (_flipDirection == 0) {
+      if (delta > 0 && widget.controller.canGoToNextPage) {
+        setState(() {
+          _animatingStartPage = widget.controller.currentPage;
+          _flipDirection = 1;
+        });
+      } else if (delta < 0 && widget.controller.canGoToPreviousPage) {
+        setState(() {
+          _animatingStartPage = widget.controller.currentPage;
+          _flipDirection = -1;
+        });
+      }
+    }
+
+    if (_flipDirection != 0) {
+      final change = _flipDirection == 1 ? delta : -delta;
+      _dragProgress = (_dragProgress + change).clamp(0.0, 1.0);
+      _animationController.value = _dragProgress;
+    }
+  }
+
+  void _handleInteractionEnd(ScaleEndDetails details) {
+    if (!_isDragging || widget.controller.isZoomed) return;
+    _isDragging = false;
+
+    final velocity = details.velocity.pixelsPerSecond.dx;
+    final progress = _animationController.value;
+
+    final isFlingForward = _flipDirection == 1 && velocity < -250;
+    final isFlingBackward = _flipDirection == -1 && velocity > 250;
+    final shouldComplete = progress > 0.35 || isFlingForward || isFlingBackward;
+
+    if (shouldComplete && _flipDirection != 0) {
+      final step = widget.isDualPage ? 2 : 1;
+      final targetPage = _flipDirection == 1
+          ? _animatingStartPage + step
+          : _animatingStartPage - step;
+
+      _animationController.forward().then((_) {
+        if (mounted) {
+          _flipDirection = 0;
+          _animationController.value = 0.0;
+          widget.controller.updateCurrentPage(targetPage);
+          setState(() {});
+        }
+      });
+    } else {
+      _animationController.reverse().then((_) {
+        if (mounted) {
+          _flipDirection = 0;
+          _animationController.value = 0.0;
+          setState(() {});
+        }
+      });
+    }
+  }
+
   void _handleDoubleTap(Offset localPos, Size bookSize) {
     if (!widget.enableZoom) return;
 
@@ -406,7 +510,7 @@ class _PageFlipWidgetState extends State<PageFlipWidget>
             ),
           );
 
-          // Wrap in InteractiveViewer for smooth Zoom and Pan
+          // Wrap in InteractiveViewer for smooth Zoom, Pan, and Page Flip gestures
           if (widget.enableZoom) {
             bookContent = InteractiveViewer(
               transformationController: _transformationController,
@@ -415,6 +519,11 @@ class _PageFlipWidgetState extends State<PageFlipWidget>
               panEnabled: widget.controller.isZoomed,
               scaleEnabled: true,
               clipBehavior: Clip.none,
+              onInteractionStart: (details) =>
+                  _handleInteractionStart(details, bookHeight),
+              onInteractionUpdate: (details) =>
+                  _handleInteractionUpdate(details, bookWidth, bookHeight),
+              onInteractionEnd: _handleInteractionEnd,
               child: bookContent,
             );
           }
@@ -442,16 +551,24 @@ class _PageFlipWidgetState extends State<PageFlipWidget>
               },
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onHorizontalDragStart: (!widget.controller.isZoomed && widget.enableSwipeToFlip)
+                onHorizontalDragStart: (!widget.enableZoom &&
+                        !widget.controller.isZoomed &&
+                        widget.enableSwipeToFlip)
                     ? (d) => _onHorizontalDragStart(d, bookHeight)
                     : null,
-                onHorizontalDragUpdate: (!widget.controller.isZoomed && widget.enableSwipeToFlip)
+                onHorizontalDragUpdate: (!widget.enableZoom &&
+                        !widget.controller.isZoomed &&
+                        widget.enableSwipeToFlip)
                     ? (d) => _onHorizontalDragUpdate(d, bookWidth, bookHeight)
                     : null,
-                onHorizontalDragEnd: (!widget.controller.isZoomed && widget.enableSwipeToFlip)
+                onHorizontalDragEnd: (!widget.enableZoom &&
+                        !widget.controller.isZoomed &&
+                        widget.enableSwipeToFlip)
                     ? _onHorizontalDragEnd
                     : null,
-                onHorizontalDragCancel: (!widget.controller.isZoomed && widget.enableSwipeToFlip)
+                onHorizontalDragCancel: (!widget.enableZoom &&
+                        !widget.controller.isZoomed &&
+                        widget.enableSwipeToFlip)
                     ? _onHorizontalDragCancel
                     : null,
                 onDoubleTapDown: (details) =>
