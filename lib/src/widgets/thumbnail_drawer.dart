@@ -133,7 +133,7 @@ class FlipPdfThumbnailPicker extends StatelessWidget {
                             width: double.infinity,
                             padding: const EdgeInsets.symmetric(vertical: 4),
                             color: isSelected
-                                ? accentColor.withValues(alpha: 0.25)
+                                ? accentColor.withOpacity(0.25)
                                 : Colors.black45,
                             child: Text(
                               '$pageNum',

@@ -216,7 +216,7 @@ class PageCurlLightingPainter extends CustomPainter {
         Offset(isForward ? curlX : curlX + dropShadowWidth, 0),
         Offset(isForward ? curlX - dropShadowWidth : curlX, 0),
         [
-          Colors.black.withValues(alpha: shadowAlpha),
+          Colors.black.withOpacity(shadowAlpha),
           Colors.transparent,
         ],
       );
@@ -234,10 +234,10 @@ class PageCurlLightingPainter extends CustomPainter {
         Offset(curlX - curlWidth / 2, 0),
         Offset(curlX + curlWidth / 2, 0),
         [
-          Colors.black.withValues(alpha: creaseAlpha * 0.6),
+          Colors.black.withOpacity(creaseAlpha * 0.6),
           Colors.transparent,
-          Colors.white.withValues(alpha: highlightAlpha),
-          Colors.black.withValues(alpha: creaseAlpha),
+          Colors.white.withOpacity(highlightAlpha),
+          Colors.black.withOpacity(creaseAlpha),
         ],
         [0.0, 0.35, 0.65, 1.0],
       );

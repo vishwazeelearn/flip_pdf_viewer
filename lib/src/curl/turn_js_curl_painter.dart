@@ -47,8 +47,8 @@ class TurnJsDropShadowPainter extends CustomPainter {
         midFold,
         midShadow,
         [
-          Colors.black.withValues(alpha: shadowAlpha),
-          Colors.black.withValues(alpha: shadowAlpha * 0.35),
+          Colors.black.withOpacity(shadowAlpha),
+          Colors.black.withOpacity(shadowAlpha * 0.35),
           Colors.transparent,
         ],
         [0.0, 0.4, 1.0],
@@ -108,10 +108,10 @@ class TurnJsFlapLightingPainter extends CustomPainter {
         midFold,
         midEnd,
         [
-          Colors.black.withValues(alpha: creaseAlpha),
-          Colors.black.withValues(alpha: creaseAlpha * 0.25),
-          Colors.white.withValues(alpha: highlightAlpha), // Specular ridge
-          Colors.black.withValues(alpha: creaseAlpha * 0.2),
+          Colors.black.withOpacity(creaseAlpha),
+          Colors.black.withOpacity(creaseAlpha * 0.25),
+          Colors.white.withOpacity(highlightAlpha), // Specular ridge
+          Colors.black.withOpacity(creaseAlpha * 0.2),
           Colors.transparent,
         ],
         [0.0, 0.15, 0.45, 0.75, 1.0],

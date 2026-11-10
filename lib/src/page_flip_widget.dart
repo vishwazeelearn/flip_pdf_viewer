@@ -185,7 +185,8 @@ class _PageFlipWidgetState extends State<PageFlipWidget>
   }
 
   void _onHorizontalDragStart(DragStartDetails details, double totalHeight) {
-    if (!widget.enableSwipeToFlip ||
+    if (_activePointerCount >= 2 ||
+        !widget.enableSwipeToFlip ||
         _animationController.isAnimating ||
         widget.controller.isZoomed) {
       return;
@@ -197,7 +198,12 @@ class _PageFlipWidgetState extends State<PageFlipWidget>
   }
 
   void _onHorizontalDragUpdate(DragUpdateDetails details, double totalWidth, double totalHeight) {
-    if (!_isDragging || totalWidth <= 0 || widget.controller.isZoomed) return;
+    if (_activePointerCount >= 2 ||
+        !_isDragging ||
+        totalWidth <= 0 ||
+        widget.controller.isZoomed) {
+      return;
+    }
 
     final pageWidth = widget.isDualPage ? (totalWidth / 2) : totalWidth;
     final delta = -details.primaryDelta! / pageWidth;
@@ -258,6 +264,19 @@ class _PageFlipWidgetState extends State<PageFlipWidget>
         }
       });
     }
+  }
+
+  void _onHorizontalDragCancel() {
+    if (!_isDragging || widget.controller.isZoomed) return;
+    _isDragging = false;
+    _flipDirection = 0;
+    _dragProgress = 0.0;
+    _animationController.reverse().then((_) {
+      if (mounted) {
+        _animationController.value = 0.0;
+        setState(() {});
+      }
+    });
   }
 
   void _handleDoubleTap(Offset localPos, Size bookSize) {
@@ -374,7 +393,7 @@ class _PageFlipWidgetState extends State<PageFlipWidget>
               decoration: BoxDecoration(
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.45),
+                    color: Colors.black.withOpacity(0.45),
                     blurRadius: 28,
                     spreadRadius: 2,
                     offset: const Offset(0, 10),
@@ -393,7 +412,7 @@ class _PageFlipWidgetState extends State<PageFlipWidget>
               transformationController: _transformationController,
               minScale: widget.minZoom,
               maxScale: widget.maxZoom,
-              panEnabled: true,
+              panEnabled: widget.controller.isZoomed,
               scaleEnabled: true,
               clipBehavior: Clip.none,
               child: bookContent,
@@ -421,56 +440,38 @@ class _PageFlipWidgetState extends State<PageFlipWidget>
               onPointerCancel: (event) {
                 _activePointerCount = math.max(0, _activePointerCount - 1);
               },
-              child: RawGestureDetector(
+              child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                gestures: {
-                  if (!widget.controller.isZoomed && widget.enableSwipeToFlip)
-                    PinchAwareHorizontalDragGestureRecognizer:
-                        GestureRecognizerFactoryWithHandlers<
-                            PinchAwareHorizontalDragGestureRecognizer>(
-                      () => PinchAwareHorizontalDragGestureRecognizer(
-                          debugOwner: this),
-                      (instance) {
-                        instance.onStart =
-                            (d) => _onHorizontalDragStart(d, bookHeight);
-                        instance.onUpdate = (d) => _onHorizontalDragUpdate(
-                            d, bookWidth, bookHeight);
-                        instance.onEnd = _onHorizontalDragEnd;
-                      },
-                    ),
-                  TapGestureRecognizer: GestureRecognizerFactoryWithHandlers<
-                      TapGestureRecognizer>(
-                    () => TapGestureRecognizer(debugOwner: this),
-                    (instance) {
-                      instance.onTapUp = (details) {
-                        if (widget.controller.isZoomed) return;
-                        if (!widget.enableTapToFlip) {
-                          widget.onTapCenter?.call();
-                          return;
-                        }
-                        final dx = details.localPosition.dx;
-                        final edgeMargin = width * 0.18;
+                onHorizontalDragStart: (!widget.controller.isZoomed && widget.enableSwipeToFlip)
+                    ? (d) => _onHorizontalDragStart(d, bookHeight)
+                    : null,
+                onHorizontalDragUpdate: (!widget.controller.isZoomed && widget.enableSwipeToFlip)
+                    ? (d) => _onHorizontalDragUpdate(d, bookWidth, bookHeight)
+                    : null,
+                onHorizontalDragEnd: (!widget.controller.isZoomed && widget.enableSwipeToFlip)
+                    ? _onHorizontalDragEnd
+                    : null,
+                onHorizontalDragCancel: (!widget.controller.isZoomed && widget.enableSwipeToFlip)
+                    ? _onHorizontalDragCancel
+                    : null,
+                onDoubleTapDown: (details) =>
+                    _handleDoubleTap(details.localPosition, Size(bookWidth, bookHeight)),
+                onTapUp: (details) {
+                  if (widget.controller.isZoomed) return;
+                  if (!widget.enableTapToFlip) {
+                    widget.onTapCenter?.call();
+                    return;
+                  }
+                  final dx = details.localPosition.dx;
+                  final edgeMargin = width * 0.18;
 
-                        if (dx < edgeMargin) {
-                          widget.controller.previousPage();
-                        } else if (dx > width - edgeMargin) {
-                          widget.controller.nextPage();
-                        } else {
-                          widget.onTapCenter?.call();
-                        }
-                      };
-                    },
-                  ),
-                  DoubleTapGestureRecognizer:
-                      GestureRecognizerFactoryWithHandlers<
-                          DoubleTapGestureRecognizer>(
-                    () => DoubleTapGestureRecognizer(debugOwner: this),
-                    (instance) {
-                      instance.onDoubleTapDown = (details) =>
-                          _handleDoubleTap(details.localPosition,
-                              Size(bookWidth, bookHeight));
-                    },
-                  ),
+                  if (dx < edgeMargin) {
+                    widget.controller.previousPage();
+                  } else if (dx > width - edgeMargin) {
+                    widget.controller.nextPage();
+                  } else {
+                    widget.onTapCenter?.call();
+                  }
                 },
                 child: bookContent,
               ),
@@ -792,11 +793,11 @@ class _CenterSpinePainter extends CustomPainter {
         Offset(midX - spineWidth / 2, 0),
         Offset(midX + spineWidth / 2, 0),
         [
-          Colors.black.withValues(alpha: 0.0),
-          Colors.black.withValues(alpha: 0.08),
-          Colors.black.withValues(alpha: 0.35),
-          Colors.black.withValues(alpha: 0.08),
-          Colors.black.withValues(alpha: 0.0),
+          Colors.black.withOpacity(0.0),
+          Colors.black.withOpacity(0.08),
+          Colors.black.withOpacity(0.35),
+          Colors.black.withOpacity(0.08),
+          Colors.black.withOpacity(0.0),
         ],
         [0.0, 0.35, 0.5, 0.65, 1.0],
       );
@@ -809,62 +810,6 @@ class _CenterSpinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-/// A custom [HorizontalDragGestureRecognizer] that is aware of multi-touch pinch gestures.
-///
-/// If more than one pointer is detected on the screen (such as when initiating a two-finger pinch-to-zoom),
-/// it immediately rejects itself from the gesture arena so that [InteractiveViewer]'s
-/// [ScaleGestureRecognizer] wins without interference or competition.
-class PinchAwareHorizontalDragGestureRecognizer extends HorizontalDragGestureRecognizer {
-  PinchAwareHorizontalDragGestureRecognizer({super.debugOwner});
-
-  int _touchCount = 0;
-
-  @override
-  void addAllowedPointer(PointerDownEvent event) {
-    _touchCount++;
-    if (_touchCount > 1) {
-      resolve(GestureDisposition.rejected);
-      return;
-    }
-    super.addAllowedPointer(event);
-  }
-
-  @override
-  void handleEvent(PointerEvent event) {
-    if (event is PointerUpEvent || event is PointerCancelEvent) {
-      _touchCount = math.max(0, _touchCount - 1);
-    }
-    super.handleEvent(event);
-  }
-
-  @override
-  void rejectGesture(int pointer) {
-    super.rejectGesture(pointer);
-    _touchCount = 0;
-  }
-
-  @override
-  void acceptGesture(int pointer) {
-    if (_touchCount > 1) {
-      resolve(GestureDisposition.rejected);
-      return;
-    }
-    super.acceptGesture(pointer);
-  }
-
-  @override
-  void didStopTrackingLastPointer(int pointer) {
-    _touchCount = 0;
-    super.didStopTrackingLastPointer(pointer);
-  }
-
-  @override
-  void dispose() {
-    _touchCount = 0;
-    super.dispose();
-  }
 }
 
 
